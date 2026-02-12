@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>PEL决赛战队应援榜</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;color:#333;}
+body{background:#e8e4df;background-image:linear-gradient(135deg,#ede9e4 0%,#ddd8d2 50%,#d5d0ca 100%);}
+
+/* ===== 页面 ===== */
+.page{display:none;width:100%;height:100%;position:absolute;top:0;left:0;z-index:1;}
+.page.active{display:flex;}
+
+/* ===== P1 主页布局 ===== */
+#p1{padding:0;gap:0;flex-direction:column;}
+
+/* 顶部Banner切换 */
+.banner-tabs{
+  display:flex;height:56px;flex-shrink:0;width:100%;
+}
+.banner-tab{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:700;cursor:pointer;transition:all .2s;
+  position:relative;
+}
+.banner-tab.club-banner{background:linear-gradient(135deg,#c0392b,#e74c3c);color:#fff;}
+.banner-tab.player-banner{background:linear-gradient(135deg,#d4a14a,#e8b84a);color:#fff;}
+.banner-tab:not(.on){opacity:0.55;}
+.banner-tab.on{opacity:1;}
+.banner-tab.on::after{
+  content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;
+  border-bottom:8px solid #e8e4df;
+}
+
+/* 主内容区 */
+.p1-body{flex:1;display:flex;gap:0;padding:16px 24px;min-height:0;overflow:hidden;}
+
+/* 左侧主区域 */
+.main-area{flex:1;display:flex;flex-direction:column;min-width:0;margin-right:16px;}
+
+/* --- 顶部TOP3 --- */
+.top3-bar{display:flex;gap:12px;margin-bottom:12px;padding:0 2px;flex-shrink:0;}
+.top3-card{
+  display:flex;align-items:center;gap:12px;flex:1;
+  padding:12px 20px;border-radius:8px;
+  background:linear-gradient(135deg,#f7f5f2,#eeebe7);
+  border:1px solid #d8d4cf;min-width:0;
+  position:relative;cursor:pointer;transition:all .2s;
+}
+.top3-card:hover{border-color:#bbb;box-shadow:0 2px 8px rgba(0,0,0,0.08);}
+.top3-card.r1{border-left:4px solid #c9a44a;}
+.top3-card.r2{border-left:4px solid #8a8a8a;}
+.top3-card.r3{border-left:4px solid #a0714f;}
+.t3-rank{font-size:28px;font-weight:800;line-height:1;font-style:italic;}
+.r1 .t3-rank{color:#c9a44a;}.r2 .t3-rank{color:#8a8a8a;}.r3 .t3-rank{color:#a0714f;}
+.t3-logo{
+  width:48px;height:48px;border-radius:10px;
+  background:#d2cdc6;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:#666;
+  border:1px solid #c5c0ba;
+}
+.t3-info{flex:1;}
+.t3-name{font-size:14px;font-weight:700;color:#333;}
+.t3-score{font-size:13px;color:#888;margin-top:2px;}
+.t3-score span{color:#c9a44a;font-weight:600;}
+
+/* --- 表格区域 --- */
+.table-wrap{
+  flex:1;background:#fff;border-radius:10px;
+  border:1px solid #d8d4cf;overflow:hidden;
+  display:flex;flex-direction:column;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+
+/* 表头 */
+.tbl-header{
+  display:flex;align-items:center;padding:12px 20px;
+  background:linear-gradient(180deg,#f5f3f0,#edeae6);
+  border-bottom:1px solid #d8d4cf;font-size:13px;font-weight:600;color:#666;
+}
+.th-rank{width:80px;text-align:center;}
+.th-user{flex:1;}
+.th-score{width:160px;text-align:center;}
+
+/* 表体 */
+.tbl-body{flex:1;overflow-y:auto;}
+.tbl-body::-webkit-scrollbar{width:4px;}
+.tbl-body::-webkit-scrollbar-thumb{background:#d0ccc7;border-radius:4px;}
+
+.tbl-row{
+  display:flex;align-items:center;padding:14px 20px;
+  border-bottom:1px solid #eee;transition:background .15s;cursor:pointer;
+}
+.tbl-row:hover{background:#faf8f6;}
+.tbl-row:last-child{border-bottom:none;}
+
+.td-rank{
+  width:80px;text-align:center;
+}
+.rank-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;border-radius:50%;
+  font-size:15px;font-weight:700;
+}
+.rank-badge.g{background:linear-gradient(135deg,#f5e6c0,#e8d5a0);color:#a08530;border:1.5px solid #d4c08a;}
+.rank-badge.s{background:linear-gradient(135deg,#e8e8e8,#d0d0d0);color:#777;border:1.5px solid #bbb;}
+.rank-badge.b{background:linear-gradient(135deg,#ecdac8,#dcc8b0);color:#8a6540;border:1.5px solid #c8b090;}
+.rank-badge.n{background:#f5f3f0;color:#999;border:1.5px solid #e0dcd7;}
+
+.td-user{flex:1;display:flex;align-items:center;gap:10px;}
+.user-av{
+  width:36px;height:36px;border-radius:50%;
+  background:#eae7e2;display:flex;align-items:center;justify-content:center;
+  font-size:15px;border:1px solid #d8d4cf;
+}
+.user-info{}
+.user-nm{font-size:14px;font-weight:600;color:#333;}
+.user-tag{font-size:11px;color:#aaa;margin-top:1px;}
+
+.td-score{width:160px;text-align:center;font-size:15px;font-weight:700;color:#333;}
+
+/* 底部"我的"栏 - 吸底 */
+.my-row{
+  display:flex;align-items:center;padding:12px 20px;
+  background:#f0ede9;border-top:2px solid #d8d4cf;
+  flex-shrink:0;
+}
+.my-label{
+  padding:4px 14px;border-radius:4px;background:#d8d4cf;
+  font-size:13px;font-weight:600;color:#666;margin-right:16px;
+}
+.my-status{font-size:13px;color:#999;margin-right:20px;width:60px;}
+.my-user{display:flex;align-items:center;gap:10px;flex:1;}
+.my-user .user-nm{font-size:14px;font-weight:600;color:#333;}
+.my-score{font-size:16px;font-weight:700;color:#333;margin-right:20px;width:120px;text-align:center;}
+.assist-btn{
+  padding:10px 28px;border-radius:6px;border:2px solid #d8d4cf;
+  background:#fff;font-size:14px;font-weight:600;color:#555;
+  cursor:pointer;transition:all .2s;
+}
+.assist-btn:hover{border-color:#c9a44a;color:#c9a44a;background:#fdf8ee;}
+
+/* --- 右侧奖励预览面板 --- */
+.reward-panel{
+  width:30%;min-width:320px;max-width:520px;display:flex;flex-direction:column;flex-shrink:0;
+  background:#f9f3e6;border-radius:12px;
+  border:1px solid #d8c8a0;overflow:hidden;
+  box-shadow:0 2px 12px rgba(0,0,0,0.08);
+}
+.rp-tabs{display:flex;height:42px;flex-shrink:0;}
+.rp-tab{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;
+  border-bottom:2px solid transparent;
+}
+.rp-tab.total-tab{background:linear-gradient(180deg,#c0392b,#a93226);color:#fff;}
+.rp-tab.daily-tab{background:linear-gradient(180deg,#d4a14a,#c99230);color:#fff;}
+.rp-tab.on{opacity:1;border-bottom-color:#fff;}
+.rp-tab:not(.on){opacity:0.6;}
+.rp-tab .rp-sub{font-size:10px;font-weight:400;color:rgba(255,255,255,0.8);}
+
+/* 档位列头 */
+.rp-tiers{
+  display:flex;padding:0 4px;border-bottom:1px solid #e8dcc0;
+  background:#f5edd8;flex-shrink:0;
+}
+.rp-tier-hd{
+  flex:1;text-align:center;padding:10px 4px;font-size:12px;font-weight:700;color:#666;
+  cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;
+}
+.rp-tier-hd.on{color:#c0392b;border-bottom-color:#c0392b;background:rgba(192,57,43,0.06);}
+.rp-tier-hd:first-child.on{background:rgba(192,57,43,0.1);border-radius:4px 0 0 0;}
+
+/* 奖励网格 */
+.rp-body{flex:1;overflow-y:auto;padding:10px 8px;}
+.rp-body::-webkit-scrollbar{width:3px;}
+.rp-body::-webkit-scrollbar-thumb{background:#d8c8a0;border-radius:3px;}
+
+.rp-grid{
+  display:grid;gap:8px;
+  grid-template-columns:repeat(3,1fr);
+}
+.rp-item{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 6px;border-radius:8px;
+  background:#fff;border:1px solid #e8dcc0;
+  transition:all .2s;cursor:default;
+}
+.rp-item:hover{border-color:#d4a14a;box-shadow:0 2px 8px rgba(212,161,74,0.15);}
+.rp-icon{
+  width:56px;height:56px;border-radius:10px;
+  background:linear-gradient(135deg,#fdf8ee,#f5edd8);
+  border:1px solid #e8dcc0;
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+}
+.rp-name{font-size:10px;color:#666;text-align:center;line-height:1.3;}
+.rp-extra{font-size:9px;color:#bbb;text-align:center;}
+
+/* 底部获取积分入口 */
+.rp-bottom{
+  padding:8px 12px;border-top:1px solid #e8dcc0;
+  display:flex;justify-content:center;flex-shrink:0;
+}
+.rp-go-btn{
+  padding:8px 32px;border-radius:20px;
+  background:linear-gradient(135deg,#c9a44a,#d4b060);
+  color:#fff;font-size:13px;font-weight:700;
+  border:none;cursor:pointer;transition:all .2s;
+  box-shadow:0 2px 8px rgba(201,164,74,0.3);
+}
+.rp-go-btn:hover{transform:scale(1.03);box-shadow:0 4px 16px rgba(201,164,74,0.4);}
+
+/* --- 总榜/日榜切换 --- */
+.sub-switch{
+  display:flex;gap:0;margin-bottom:12px;flex-shrink:0;
+}
+.sub-sw-btn{
+  padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer;
+  border:1px solid #d8d4cf;background:#f5f3f0;color:#888;transition:all .2s;
+}
+.sub-sw-btn:first-child{border-radius:6px 0 0 6px;}
+.sub-sw-btn:last-child{border-radius:0 6px 6px 0;border-left:none;}
+.sub-sw-btn.on{background:#fff;color:#333;border-color:#c9a44a;position:relative;z-index:1;}
+
+/* 切换俱乐部按钮 */
+.switch-club-btn{
+  display:flex;align-items:center;gap:4px;margin-left:auto;
+  padding:6px 14px;border-radius:6px;border:1px solid #d8d4cf;
+  background:#fff;font-size:12px;color:#888;cursor:pointer;transition:all .2s;
+}
+.switch-club-btn:hover{border-color:#c9a44a;color:#c9a44a;}
+
+/* 规则按钮 */
+.rule-btn{
+  padding:6px 14px;border-radius:6px;border:1px solid #d8d4cf;
+  background:#fff;font-size:12px;color:#888;cursor:pointer;transition:all .2s;margin-left:8px;
+}
+.rule-btn:hover{border-color:#c9a44a;color:#c9a44a;}
+
+/* ===== P2 积分获取页 ===== */
+#p2{flex-direction:column;padding:30px;}
+.p2-header{
+  height:52px;display:flex;align-items:center;margin-bottom:16px;
+}
+.p2-back{
+  padding:8px 20px;border-radius:6px;border:1px solid #d0ccc7;
+  background:#fff;font-size:13px;color:#666;cursor:pointer;transition:all .2s;
+}
+.p2-back:hover{border-color:#999;color:#333;}
+.p2-title{flex:1;text-align:center;font-size:18px;font-weight:700;color:#333;}
+
+.p2-content{flex:1;display:flex;gap:20px;min-height:0;}
+.p2-left{
+  flex:1;background:#fff;border-radius:10px;border:1px solid #d8d4cf;
+  padding:20px;display:flex;flex-direction:column;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+.p2-left-hd{font-size:16px;font-weight:700;color:#333;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #eee;}
+.p2-tasks{flex:1;overflow-y:auto;}
+.tk-item{
+  display:flex;align-items:center;gap:14px;padding:14px 0;
+  border-bottom:1px solid #f0ede9;
+}
+.tk-item:last-child{border-bottom:none;}
+.tk-ic{
+  width:42px;height:42px;border-radius:10px;
+  background:#f5f3f0;border:1px solid #e0dcd7;
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.tk-info{flex:1;}
+.tk-nm{font-size:14px;font-weight:600;color:#333;margin-bottom:2px;}
+.tk-desc{font-size:12px;color:#999;line-height:1.4;}
+.tk-prog{width:100%;height:4px;border-radius:2px;background:#eee;margin-top:6px;overflow:hidden;}
+.tk-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,#c9a44a,#d4b060);}
+.tk-pt{font-size:10px;color:#bbb;margin-top:2px;}
+.tk-rw{font-size:14px;font-weight:700;color:#c9a44a;flex-shrink:0;margin-right:8px;}
+.tk-btn{
+  padding:8px 18px;border-radius:6px;font-size:12px;font-weight:600;
+  border:1px solid #d0ccc7;background:#fff;color:#666;cursor:pointer;transition:all .2s;flex-shrink:0;
+}
+.tk-btn.dn{color:#8bc48b;border-color:#c0e0c0;background:#f0f8f0;}
+.tk-btn.go:hover{border-color:#c9a44a;color:#c9a44a;}
+
+.p2-bottom{
+  height:52px;display:flex;align-items:center;justify-content:space-between;margin-top:14px;
+  padding:0 4px;
+}
+.pts-show{font-size:14px;color:#666;}
+.pts-show .v{font-size:20px;font-weight:700;color:#c9a44a;}
+.bk-btn{
+  padding:10px 28px;border-radius:6px;border:1.5px solid #d0ccc7;
+  background:#fff;font-size:14px;font-weight:600;color:#555;cursor:pointer;transition:all .2s;
+}
+.bk-btn:hover{border-color:#c9a44a;color:#c9a44a;}
+
+/* ===== P3 选择俱乐部（排行榜样式） ===== */
+#p3{align-items:center;justify-content:center;}
+.sel-bg{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);}
+.sel-box{
+  position:relative;width:90%;max-width:1500px;height:85%;max-height:880px;display:flex;flex-direction:column;
+  background:#fff;border-radius:14px;border:1px solid #d8d4cf;
+  box-shadow:0 20px 60px rgba(0,0,0,0.2);overflow:hidden;
+}
+.sel-hd{padding:18px 28px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;flex-shrink:0;}
+.sel-t{font-size:20px;font-weight:700;color:#333;}
+.sel-t .h{font-size:12px;color:#aaa;font-weight:400;margin-left:10px;}
+.sel-close{width:36px;height:36px;border-radius:50%;border:1px solid #ddd;background:#fff;color:#999;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.sel-close:hover{background:#f5f3f0;color:#333;}
+
+.sel-body{flex:1;display:flex;gap:16px;padding:16px 24px;min-height:0;}
+
+/* 俱乐部排行榜列 */
+.sel-col{flex:1;display:flex;flex-direction:column;background:#faf9f7;border-radius:10px;border:1px solid #e8e4df;overflow:hidden;}
+.sel-col-hd{
+  padding:12px 16px;font-size:15px;font-weight:700;color:#333;
+  background:linear-gradient(180deg,#f5f3f0,#edeae6);border-bottom:1px solid #d8d4cf;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.sel-col-hd .col-sub{font-size:11px;color:#999;font-weight:400;}
+.sel-col-body{flex:1;overflow-y:auto;}
+.sel-col-body::-webkit-scrollbar{width:4px;}
+.sel-col-body::-webkit-scrollbar-thumb{background:#d0ccc7;border-radius:4px;}
+
+/* 排行行 */
+.sel-row{
+  display:flex;align-items:center;padding:10px 16px;
+  border-bottom:1px solid #eee;cursor:pointer;transition:all .15s;gap:10px;
+}
+.sel-row:hover{background:#f0ede9;}
+.sel-row:last-child{border-bottom:none;}
+.sel-row.active{background:#fdf8ee;border-left:3px solid #c9a44a;}
+.sel-row .sr-rank{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;
+}
+.sel-row .sr-rank.g{background:linear-gradient(135deg,#f5e6c0,#e8d5a0);color:#a08530;border:1.5px solid #d4c08a;}
+.sel-row .sr-rank.s{background:linear-gradient(135deg,#e8e8e8,#d0d0d0);color:#777;border:1.5px solid #bbb;}
+.sel-row .sr-rank.b{background:linear-gradient(135deg,#ecdac8,#dcc8b0);color:#8a6540;border:1.5px solid #c8b090;}
+.sel-row .sr-rank.n{background:#f5f3f0;color:#999;border:1.5px solid #e0dcd7;}
+.sel-row .sr-logo{
+  width:36px;height:36px;border-radius:8px;background:#eae7e2;border:1px solid #d8d4cf;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#777;flex-shrink:0;
+}
+.sel-row .sr-info{flex:1;min-width:0;}
+.sel-row .sr-name{font-size:13px;font-weight:600;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sel-row .sr-sub{font-size:10px;color:#aaa;margin-top:1px;}
+.sel-row .sr-score{font-size:14px;font-weight:700;color:#c9a44a;flex-shrink:0;text-align:right;min-width:80px;}
+
+.sel-ft{padding:12px 28px;display:flex;justify-content:center;border-top:1px solid #eee;flex-shrink:0;}
+.ok-btn{
+  padding:12px 56px;border-radius:8px;border:2px solid #c9a44a;
+  background:linear-gradient(180deg,#fdf8ee,#f8f0dc);
+  color:#a08530;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;
+}
+.ok-btn:hover{background:linear-gradient(180deg,#f8f0dc,#f0e4c4);box-shadow:0 2px 12px rgba(201,164,74,0.2);}
+.ok-btn:disabled{opacity:0.35;cursor:not-allowed;}
+
+/* ===== 规则弹窗 ===== */
+.mo-bg{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;background:rgba(0,0,0,0.4);align-items:center;justify-content:center;}
+.mo-bg.show{display:flex;}
+.mo-box{width:90%;max-width:760px;max-height:80%;display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #d8d4cf;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.15);}
+.mo-hd{padding:20px 24px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;flex-shrink:0;}
+.mo-t{font-size:18px;font-weight:700;color:#333;}
+.mo-body{flex:1;overflow-y:auto;padding:16px 24px;font-size:13px;color:#666;line-height:2;}
+.mo-body h4{color:#333;font-size:14px;margin:12px 0 4px;font-weight:700;}
+.mo-ft{padding:12px 24px;display:flex;justify-content:center;border-top:1px solid #eee;flex-shrink:0;}
+.mo-ok{padding:10px 44px;border-radius:6px;border:1.5px solid #d0ccc7;background:#fff;color:#555;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+.mo-ok:hover{border-color:#c9a44a;color:#c9a44a;}
+</style>
+</head>
+<body>
+
+<!-- ===== P1 主页 ===== -->
+<div class="page active" id="p1">
+  <!-- 顶部Banner -->
+  <div class="banner-tabs">
+    <div class="banner-tab club-banner on" data-m="club" onclick="swMode('club')">俱乐部榜单</div>
+    <div class="banner-tab player-banner" data-m="player" onclick="swMode('player')">选手榜单</div>
+  </div>
+
+  <!-- 主内容区 -->
+  <div class="p1-body">
+    <!-- 左侧主区域 -->
+    <div class="main-area">
+      <!-- 操作栏：总榜/日榜 + 切换俱乐部 + 规则 -->
+      <div style="display:flex;align-items:center;margin-bottom:12px;flex-shrink:0;">
+        <div class="sub-switch">
+          <div class="sub-sw-btn on" data-s="total" onclick="swSub('total')">总榜</div>
+          <div class="sub-sw-btn" data-s="daily" onclick="swSub('daily')">日榜</div>
+        </div>
+        <div class="switch-club-btn" onclick="goPage('p3')">切换俱乐部 ▼</div>
+        <div class="rule-btn" onclick="openRules()">活动规则 ?</div>
+      </div>
+
+      <!-- TOP3 -->
+      <div class="top3-bar" id="top3Bar"></div>
+
+      <!-- 表格 -->
+      <div class="table-wrap">
+        <div class="tbl-header">
+          <div class="th-rank">排名</div>
+          <div class="th-user">用户名</div>
+          <div class="th-score" id="scoreHeader">助力积分</div>
+        </div>
+        <div class="tbl-body" id="tblBody"></div>
+        <div class="my-row">
+          <div class="my-label">我的</div>
+          <div class="my-status" id="myStatus">未上榜</div>
+          <div class="my-user">
+            <div class="user-av">🙋</div>
+            <div>
+              <div class="user-nm">是阿jun呐</div>
+              <div class="user-tag">超级王牌</div>
+            </div>
+          </div>
+          <div class="my-score" id="myScore">8,626</div>
+          <button class="assist-btn" onclick="goPage('p2')">前往助威</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧奖励预览面板 -->
+    <div class="reward-panel" id="rewardPanel">
+      <div class="rp-tabs">
+        <div class="rp-tab total-tab on" data-rt="total" onclick="swRewardTab('total')">总榜奖励 <span class="rp-sub">(决赛结算)</span></div>
+        <div class="rp-tab daily-tab" data-rt="daily" onclick="swRewardTab('daily')">日榜奖励 <span class="rp-sub">(每日0点)</span></div>
+      </div>
+      <div class="rp-tiers" id="rpTiers"></div>
+      <div class="rp-body">
+        <div class="rp-grid" id="rpGrid"></div>
+      </div>
+      <div class="rp-bottom">
+        <button class="rp-go-btn" onclick="goPage('p2')">获取助力积分</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== P2 积分获取 ===== -->
+<div class="page" id="p2">
+  <div class="p2-header">
+    <button class="p2-back" onclick="goPage('p1')">← 返回榜单</button>
+    <div class="p2-title">积分任务中心</div>
+    <button class="p2-back" onclick="goPage('p1')">✕ 关闭</button>
+  </div>
+  <div class="p2-content">
+    <div class="p2-left">
+      <div class="p2-left-hd">📋 每日任务</div>
+      <div class="p2-tasks" id="tkList"></div>
+    </div>
+  </div>
+  <div class="p2-bottom">
+    <div class="pts-show">我的累积助力积分：<span class="v" id="totPts">8,626</span></div>
+    <button class="bk-btn" onclick="goPage('p1')">← 查看排行榜</button>
+  </div>
+</div>
+
+<!-- ===== P3 选择俱乐部（排行榜样式） ===== -->
+<div class="page" id="p3">
+  <div class="sel-bg"></div>
+  <div class="sel-box">
+    <div class="sel-hd">
+      <div class="sel-t">选择你支持的俱乐部 <span class="h">· 选定后活动期间不可更改</span></div>
+      <button class="sel-close" onclick="goPage('p1')">✕</button>
+    </div>
+    <div class="sel-body">
+      <!-- 左：俱乐部排行榜 -->
+      <div class="sel-col">
+        <div class="sel-col-hd">俱乐部总助力排行 <span class="col-sub">点击选择</span></div>
+        <div class="sel-col-body" id="clubRankList"></div>
+      </div>
+      <!-- 右：选手排行榜 -->
+      <div class="sel-col">
+        <div class="sel-col-hd" id="playerColHd">选手总助力排行 <span class="col-sub">选择俱乐部后显示</span></div>
+        <div class="sel-col-body" id="playerRankList"></div>
+      </div>
+    </div>
+    <div class="sel-ft">
+      <button class="ok-btn" id="okBtn" onclick="confirmSel()" disabled>确定选择</button>
+    </div>
+  </div>
+</div>
+
+<!-- 规则弹窗 -->
+<div class="mo-bg" id="rulesMo">
+  <div class="mo-box">
+    <div class="mo-hd"><div class="mo-t">活动规则</div><button class="sel-close" onclick="closeRules()">✕</button></div>
+    <div class="mo-body">
+      <h4>一、活动时间</h4>PEL 2026赛季 春决/夏决期间
+      <h4>二、参与方式</h4>1. 选择一支俱乐部（必选，不可更改）<br>2. 可选该俱乐部选手应援（非必选）<br>3. 通过任务或消耗精英币获取助力积分
+      <h4>三、上榜规则</h4>• 助力积分 ≥ 100 方可上榜<br>• 分为「总榜」「日榜」，日榜每日0点重置
+      <h4>四、积分获取</h4><b>精英币消费：</b>1:1计入助力积分（无上限）<br><b>订阅赛程提醒：</b>+88积分（单次）<br><b>观赛：</b>1分钟+1积分，每日上限120<br><b>对局：</b>每局+100积分，每日上限300
+      <h4>五、俱乐部榜奖励（6档）</h4>第1名 / 2~5 / 6~10 / 11~100 / 101~500 / 501~1000<br>含专属称号、邀请框、聊天框、名字框、头像框、主页装扮<br>高档位含线下权益+实体周边
+      <h4>六、选手榜奖励（5档）</h4>第1名 / 2~5 / 6~10 / 11~100 / 101~500<br>含专属称号、粉丝群、线下互动、选手周边
+    </div>
+    <div class="mo-ft"><button class="mo-ok" onclick="closeRules()">知道了</button></div>
+  </div>
+</div>
+
+<script>
+const CLUBS=[
+  {id:'4AM',n:'4AM',c:'深圳',f:'深圳 4AM'},
+  {id:'ACT',n:'ACT',c:'广东',f:'广东 ACT'},
+  {id:'AG',n:'AG',c:'成都',f:'成都 AG'},
+  {id:'VS',n:'VS',c:'江苏',f:'江苏 VS'},
+  {id:'WBG',n:'WBG',c:'北京',f:'北京 WBG'},
+  {id:'TEC',n:'TEC',c:'湖南',f:'湖南 TEC'},
+  {id:'JDG',n:'JDG',c:'北京',f:'北京 JDG'},
+  {id:'LGD',n:'LGD',c:'杭州',f:'杭州 LGD'},
+  {id:'NV',n:'NV',c:'福州',f:'福州 NV'},
+  {id:'KONE',n:'KONE',c:'无锡',f:'无锡 KONE'},
+  {id:'RSG',n:'RSG',c:'浙江',f:'浙江 RSG'},
+  {id:'RW',n:'RW',c:'上海',f:'上海 RW'},
+  {id:'HHG',n:'HHG',c:'青岛',f:'青岛 HHG',note:'原山东 ST'},
+  {id:'STE',n:'STE',c:'深圳',f:'深圳 STE'},
+  {id:'TC',n:'TC',c:'广州',f:'广州 TC'},
+  {id:'Tianba',n:'Tianba',c:'苏州',f:'苏州 Tianba'},
+  {id:'TJB',n:'TJB',c:'江西',f:'江西 TJB'},
+  {id:'TT',n:'TT',c:'广州',f:'广州 TT'},
+  {id:'KSG',n:'KSG',c:'苏州',f:'苏州 KSG'},
+  {id:'ETK',n:'ETK',c:'东莞',f:'东莞 ETK',tmp:1},
+  {id:'Crab',n:'Crab',c:'浙江',f:'浙江 Crab',tmp:1},
+  {id:'LTG',n:'LTG',c:'南京',f:'南京 LTG',tmp:1}
+];
+const PLAYERS={
+  '4AM':[{n:'沫竹'},{n:'mingskr'},{n:'任',f:'原TEC'},{n:'路飞',f:'原TEC'},{n:'野桃',f:'原KBG'},{n:'小锁'}],
+  'ACT':[{n:'星尘'},{n:'北陌'},{n:'清醒',f:'原LGD'},{n:'阿清'},{n:'15zy'}],
+  'AG':[{n:'领域'},{n:'司马光'},{n:'仙崽'},{n:'花花',f:'原TJB'},{n:'子枫'}],
+  'VS':[{n:'浅唱'},{n:'Burn'},{n:'凌'},{n:'后辈'},{n:'LoongSkr',f:'原ST'},{n:'星酱',f:'原RW'},{n:'小帅',f:'原TJB'},{n:'宝藏涛',f:'原SR'}],
+  'WBG':[{n:'Suk'},{n:'珊志'},{n:'杰'},{n:'Order'},{n:'BAY',f:'原RSG'}],
+  'TEC':[{n:'33Svan'},{n:'白小纯'},{n:'枫栩',f:'原DRG'},{n:'神森森',f:'原DRG'},{n:'魏无羡',f:'原KBG'}],
+  'JDG':[{n:'Paraboy'},{n:'苏楠'},{n:'导师'},{n:'Xiao7'},{n:'咚咚'},{n:'小雾'}],
+  'LGD':[{n:'猫猫'},{n:'凌杀'},{n:'阿福'},{n:'天'},{n:'为歌',f:'原TC'},{n:'花傲天'},{n:'龙碧霞'}],
+  'NV':[{n:'Ydd'},{n:'盒酱',f:'原WBG'},{n:'无痕',f:'原ST'},{n:'欣阳',f:'原TC'},{n:'稀'}],
+  'KONE':[{n:'雕稳健'},{n:'passion'},{n:'哲z'},{n:'luck'},{n:'Xin6'},{n:'小志Xz1'}],
+  'RSG':[{n:'闪电'},{n:'格子'},{n:'染尘'},{n:'676',f:'原AG'},{n:'挽风',f:'原KONE'},{n:'小泽'}],
+  'RW':[{n:'龙崽'},{n:'SuKi'},{n:'77H',f:'原NV'},{n:'princess',f:'原VS'},{n:'玖宝'}],
+  'HHG':[{n:'诚c',f:'原RW'},{n:'狼影',f:'原RW'},{n:'98k',f:'原VS'},{n:'梓熙'},{n:'混沌'}],
+  'STE':[{n:'芷田'},{n:'野猫',f:'原TJB'},{n:'昊昊',f:'原ST'},{n:'Alan',f:'原KBG'},{n:'半兮'},{n:'利威尔'}],
+  'TC':[{n:'wyy'},{n:'Tian'},{n:'ZXiaoWen',f:'原DRG'},{n:'木艮'},{n:'幕阳'}],
+  'Tianba':[{n:'顾居居'},{n:'青稚'},{n:'Aching'},{n:'麋鹿'},{n:'与扬'}],
+  'TJB':[{n:'自然灿',f:'原STE'},{n:'86',f:'原STE'},{n:'星y'},{n:'黑马'},{n:'OnlyS',f:'原KBG'}],
+  'TT':[{n:'King'},{n:'阿杰'},{n:'派大兴'},{n:'思婷'},{n:'旧爱'}],
+  'KSG':[{n:'微笑'},{n:'吒宝'},{n:'安颜'},{n:'北鸢'},{n:'天宇',f:'原TT'}],
+  'ETK':[{n:'心欣'},{n:'李星云'},{n:'江肖忍'},{n:'欣楠'},{n:'RGG',f:'原KBG'}],
+  'Crab':[{n:'北斋',f:'原TC'},{n:'Jimmy',f:'原TJB'},{n:'Ruoxu',f:'原DRG'},{n:'枪神',f:'原AG'},{n:'神辞'}],
+  'LTG':[{n:'磊仔',f:'原KSG'},{n:'空袭'},{n:'晚吟'},{n:'WuGod'},{n:'小Z'},{n:'Remember',f:'原ACT'},{n:'凌儿'}]
+};
+const AV=['🦊','🐱','🐰','🐻','🐼','🦁','🐯','🐸','🐨','🐮','🦄','🐶','🐹','🐧','🦋','🌸','🌺','🍀','⭐','🎀'];
+const NM=['甜甜圈♡','星河少女','四月的风','奶茶微甜','草莓味的','小太阳☀','月亮姐姐','棉花糖','蜜桃乌龙','薄荷少女','晚风轻轻','樱花树下','温柔的猫','芒果冰沙','柠檬气泡','紫色星空','暖暖的光','奶糖味道','小确幸','花间酒'];
+const TAGS=['超级王牌','无敌战神','荣耀皇冠','超级王牌','至尊星耀','超级王牌','荣耀皇冠','超级王牌','至尊星耀','超级王牌','荣耀皇冠','超级王牌','至尊星耀','超级王牌','荣耀皇冠','超级王牌','至尊星耀','超级王牌','荣耀皇冠','超级王牌'];
+
+function mkRank(n){const r=[];let b=1950000;for(let i=0;i<n;i++){b=Math.max(100,b-Math.floor(Math.random()*180000)-15000);r.push({nm:NM[i%NM.length],sc:b,av:AV[i%AV.length],tag:TAGS[i%TAGS.length]});}return r;}
+
+// 每个档位的奖励详情
+const REWARD_DATA={
+  club:{
+    total:{
+      tiers:['第1名','2~5名','6~10名','11~100名','101~500名','501~1000名'],
+      items:[
+        [{i:'🏆',n:'专属称号',e:'(第1吉运家)'},{i:'🖼️',n:'俱乐部专属邀请框'},{i:'💬',n:'限定聊天框'},{i:'📛',n:'限定名字框'},{i:'⭕',n:'限定头像框'},{i:'🏠',n:'限定主页装扮'},{i:'👥',n:'核心粉丝群'},{i:'🎪',n:'线下见面会'},{i:'🏟️',n:'水友赛名额'},{i:'🎫',n:'VIP入场'},{i:'🎁',n:'签名队服'},{i:'📮',n:'签名海报'},{i:'📦',n:'观赛礼包'},{i:'🎊',n:'年底答谢宴'}],
+        [{i:'🏆',n:'专属称号',e:'(至尊吉运家)'},{i:'🖼️',n:'俱乐部专属邀请框'},{i:'💬',n:'限定聊天框'},{i:'📛',n:'限定名字框'},{i:'⭕',n:'限定头像框'},{i:'🏠',n:'限定主页装扮'},{i:'👥',n:'专属粉丝群'},{i:'🎪',n:'主题周/开放日'},{i:'🎁',n:'周边礼包'},{i:'📮',n:'签名海报'}],
+        [{i:'🏆',n:'专属称号'},{i:'🖼️',n:'俱乐部专属邀请框'},{i:'💬',n:'限定聊天框'},{i:'📛',n:'限定名字框'},{i:'⭕',n:'限定头像框'},{i:'🏠',n:'限定主页装扮'},{i:'👥',n:'专属粉丝群'},{i:'🎁',n:'周边礼包'}],
+        [{i:'🏆',n:'专属称号'},{i:'🖼️',n:'俱乐部专属邀请框'},{i:'💬',n:'限定聊天框'},{i:'📛',n:'限定名字框'},{i:'⭕',n:'限定头像框'}],
+        [{i:'🏆',n:'专属称号'},{i:'🖼️',n:'俱乐部专属邀请框'},{i:'💬',n:'限定聊天框'},{i:'📛',n:'限定名字框'}],
+        [{i:'🏆',n:'专属称号'},{i:'🖼️',n:'俱乐部专属邀请框'}]
+      ]
+    },
+    daily:{
+      tiers:['第1名','2~5名','6~10名','11~100名','101~500名','501~1000名'],
+      items:[
+        [{i:'🏆',n:'称号(1日)'},{i:'🖼️',n:'邀请框(1日)'},{i:'💬',n:'聊天框(1日)'},{i:'📛',n:'名字框(1日)'},{i:'⭕',n:'头像框(1日)'},{i:'🏠',n:'主页装扮(1日)'}],
+        [{i:'🏆',n:'称号(1日)'},{i:'🖼️',n:'邀请框(1日)'},{i:'💬',n:'聊天框(1日)'},{i:'📛',n:'名字框(1日)'},{i:'⭕',n:'头像框(1日)'}],
+        [{i:'🏆',n:'称号(1日)'},{i:'🖼️',n:'邀请框(1日)'},{i:'💬',n:'聊天框(1日)'},{i:'📛',n:'名字框(1日)'}],
+        [{i:'🏆',n:'称号(1日)'},{i:'🖼️',n:'邀请框(1日)'},{i:'💬',n:'聊天框(1日)'}],
+        [{i:'🏆',n:'称号(1日)'},{i:'🖼️',n:'邀请框(1日)'}],
+        [{i:'🏆',n:'称号(1日)'}]
+      ]
+    }
+  },
+  player:{
+    total:{
+      tiers:['第1名','2~5名','6~10名','11~100名','101~500名'],
+      items:[
+        [{i:'🏆',n:'专属称号'},{i:'👥',n:'核心粉丝群'},{i:'🎪',n:'线下见面会'},{i:'📸',n:'to签拍立得'},{i:'🎁',n:'选手手工礼物'},{i:'🎂',n:'独家生日会'},{i:'📮',n:'签名海报'},{i:'👕',n:'签名队服'},{i:'📦',n:'观赛礼包'},{i:'🎊',n:'年底答谢宴'}],
+        [{i:'🏆',n:'专属称号'},{i:'👥',n:'专属粉丝群'},{i:'📸',n:'to签拍立得'},{i:'🎁',n:'选手手工礼物'},{i:'🎂',n:'生日周边'},{i:'🎥',n:'定制生日祝福视频'},{i:'📮',n:'签名海报'}],
+        [{i:'🏆',n:'专属称号'},{i:'👥',n:'专属粉丝群'},{i:'📦',n:'周边礼包'},{i:'🎥',n:'定制生日祝福视频'}],
+        [{i:'🏆',n:'专属称号'},{i:'📦',n:'周边礼包'}],
+        [{i:'🏆',n:'专属称号'}]
+      ]
+    },
+    daily:{
+      tiers:['第1名','2~5名','6~10名','11~100名','101~500名'],
+      items:[
+        [{i:'🏆',n:'称号(1日)'}],
+        [{i:'🏆',n:'称号(1日)'}],
+        [{i:'🏆',n:'称号(1日)'}],
+        [{i:'🏆',n:'称号(1日)'}],
+        [{i:'🏆',n:'称号(1日)'}]
+      ]
+    }
+  }
+};
+
+let rwTab='total',rwTier=0;
+
+function swRewardTab(t){
+  rwTab=t;rwTier=0;
+  document.querySelectorAll('.rp-tab').forEach(e=>e.classList.toggle('on',e.dataset.rt===t));
+  renderRewardPanel();
+}
+function swTier(idx){rwTier=idx;renderRewardPanel();}
+
+function renderRewardPanel(){
+  const data=REWARD_DATA[mode][rwTab];
+  const tiersEl=document.getElementById('rpTiers');
+  tiersEl.innerHTML='';
+  data.tiers.forEach((t,i)=>{
+    tiersEl.innerHTML+=`<div class="rp-tier-hd${i===rwTier?' on':''}" onclick="swTier(${i})">${t}</div>`;
+  });
+  const grid=document.getElementById('rpGrid');
+  const items=data.items[rwTier]||[];
+  grid.innerHTML='';
+  items.forEach(item=>{
+    grid.innerHTML+=`<div class="rp-item"><div class="rp-icon">${item.i}</div><div class="rp-name">${item.n}</div>${item.e?`<div class="rp-extra">${item.e}</div>`:''}</div>`;
+  });
+}
+
+const TASKS=[
+  {ic:'📢',nm:'订阅俱乐部赛程提醒',ds:'订阅决赛赛程开赛提醒',rw:'+88',dn:1},
+  {ic:'📺',nm:'观赛任务',ds:'前往电视台观看PEL赛事直播',rw:'+120/天',dn:0,pg:{c:45,m:120}},
+  {ic:'🎮',nm:'对局任务',ds:'完成任意模式对局',rw:'+100/局',dn:0,pg:{c:1,m:3}},
+  {ic:'💎',nm:'精英币消费',ds:'每消耗 1 精英币 = 获得 1 助力积分（应援套装、枪皮、队服、烟花、战备、赠礼等）',rw:'1:1',dn:0}
+];
+
+let mode='club',sub='total',selC='4AM',selP=null,csC=0;
+let cRk=mkRank(20),pRkC={};
+
+// TOP3 显示的是俱乐部排名（参考图的AG/Nova/4AM）
+const clubTop3=[
+  {id:'AG',sc:15000000},{id:'ACT',sc:12000000},{id:'4AM',sc:11000000}
+];
+const playerTop3=[
+  {n:'Paraboy',club:'JDG',sc:8800000},{n:'沫竹',club:'4AM',sc:7500000},{n:'Ydd',club:'NV',sc:6200000}
+];
+
+function init(){renderTop3();renderTable();renderTasks();renderCG();renderRewardPanel();}
+
+function goPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function openRules(){document.getElementById('rulesMo').classList.add('show');}
+function closeRules(){document.getElementById('rulesMo').classList.remove('show');}
+
+function swMode(m){
+  mode=m;
+  document.querySelectorAll('.banner-tab').forEach(e=>e.classList.toggle('on',e.dataset.m===m));
+  rwTier=0;renderTop3();renderTable();renderRewardPanel();
+}
+function swSub(s){
+  sub=s;
+  document.querySelectorAll('.sub-sw-btn').forEach(e=>e.classList.toggle('on',e.dataset.s===s));
+  renderTable();
+}
+
+function renderTop3(){
+  const bar=document.getElementById('top3Bar');bar.innerHTML='';
+  if(mode==='club'){
+    clubTop3.forEach((ct,i)=>{
+      const club=CLUBS.find(x=>x.id===ct.id);
+      bar.innerHTML+=`<div class="top3-card r${i+1}"><div class="t3-rank">${i+1}</div><div class="t3-logo">${club.n}</div><div class="t3-info"><div class="t3-name">${club.f}</div><div class="t3-score"><span>${fmtBig(ct.sc)}</span> 总助力积分</div></div></div>`;
+    });
+  }else{
+    playerTop3.forEach((pt,i)=>{
+      bar.innerHTML+=`<div class="top3-card r${i+1}"><div class="t3-rank">${i+1}</div><div class="t3-logo">${AV[(i+3)%AV.length]}</div><div class="t3-info"><div class="t3-name">${pt.club}·${pt.n}</div><div class="t3-score"><span>${fmtBig(pt.sc)}</span> 总助力积分</div></div></div>`;
+    });
+  }
+}
+
+function renderTable(){
+  const data=mode==='club'?cRk:(pRkC[selC]||(pRkC[selC]=mkRank(20)));
+  const body=document.getElementById('tblBody');body.innerHTML='';
+  data.forEach((d,i)=>{
+    const rank=i+1;
+    let bc='n';if(rank===1)bc='g';else if(rank===2)bc='s';else if(rank===3)bc='b';
+    body.innerHTML+=`<div class="tbl-row"><div class="td-rank"><span class="rank-badge ${bc}">${rank}</span></div><div class="td-user"><div class="user-av">${d.av}</div><div class="user-info"><div class="user-nm">${d.nm}</div><div class="user-tag">${d.tag}</div></div></div><div class="td-score">${fmt(d.sc)}</div></div>`;
+  });
+}
+
+function renderTasks(){
+  const c=document.getElementById('tkList');c.innerHTML='';
+  TASKS.forEach(t=>{
+    let btn=t.dn?'<button class="tk-btn dn">已完成 ✓</button>':'<button class="tk-btn go">前往</button>';
+    let pg='';if(t.pg){const p=Math.round(t.pg.c/t.pg.m*100);pg=`<div class="tk-prog"><div class="tk-bar" style="width:${p}%"></div></div><div class="tk-pt">${t.pg.c}/${t.pg.m}</div>`;}
+    c.innerHTML+=`<div class="tk-item"><div class="tk-ic">${t.ic}</div><div class="tk-info"><div class="tk-nm">${t.nm}</div><div class="tk-desc">${t.ds}</div>${pg}</div><div class="tk-rw">${t.rw}</div>${btn}</div>`;
+  });
+}
+
+// 为22支俱乐部生成模拟助力值（降序排列）
+const CLUB_SCORES=(()=>{
+  const arr=CLUBS.map((c,i)=>{
+    const base=15000000-i*500000+Math.floor(Math.random()*300000);
+    return{...c,sc:Math.max(100000,base)};
+  });
+  arr.sort((a,b)=>b.sc-a.sc);
+  return arr;
+})();
+
+// 为每支俱乐部的选手生成模拟助力值
+const PLAYER_SCORES={};
+CLUBS.forEach(c=>{
+  const ps=PLAYERS[c.id];
+  if(!ps)return;
+  const arr=ps.map((p,i)=>{
+    const base=5000000-i*800000+Math.floor(Math.random()*200000);
+    return{...p,club:c.id,clubN:c.n,sc:Math.max(50000,base)};
+  });
+  arr.sort((a,b)=>b.sc-a.sc);
+  PLAYER_SCORES[c.id]=arr;
+});
+
+function renderCG(){
+  const list=document.getElementById('clubRankList');
+  list.innerHTML='';
+  CLUB_SCORES.forEach((c,i)=>{
+    const rank=i+1;
+    let rc='n';if(rank===1)rc='g';else if(rank===2)rc='s';else if(rank===3)rc='b';
+    const isActive=c.id===selC;
+    list.innerHTML+=`<div class="sel-row${isActive?' active':''}" data-id="${c.id}" onclick="pickCC('${c.id}')">
+      <div class="sr-rank ${rc}">${rank}</div>
+      <div class="sr-logo">${c.n}</div>
+      <div class="sr-info">
+        <div class="sr-name">${c.f}</div>
+        <div class="sr-sub">${c.note||''}${c.tmp?'临时席位':''}</div>
+      </div>
+      <div class="sr-score">${fmtBig(c.sc)}</div>
+    </div>`;
+  });
+  renderPlayerRank(selC);
+}
+
+function pickCC(id){
+  selC=id;selP=null;
+  document.querySelectorAll('#clubRankList .sel-row').forEach(e=>e.classList.toggle('active',e.dataset.id===id));
+  document.getElementById('okBtn').disabled=false;
+  renderPlayerRank(id);
+}
+
+function renderPlayerRank(cid){
+  const list=document.getElementById('playerRankList');
+  const hd=document.getElementById('playerColHd');
+  const ps=PLAYER_SCORES[cid];
+  if(!ps||!ps.length){
+    hd.innerHTML='选手总助力排行 <span class="col-sub">暂无数据</span>';
+    list.innerHTML='<div style="padding:40px;text-align:center;color:#aaa;">该俱乐部暂无选手数据</div>';
+    return;
+  }
+  const club=CLUBS.find(x=>x.id===cid);
+  hd.innerHTML=`${club.n} 选手总助力排行 <span class="col-sub">可选</span>`;
+  list.innerHTML='';
+  ps.forEach((p,i)=>{
+    const rank=i+1;
+    let rc='n';if(rank===1)rc='g';else if(rank===2)rc='s';else if(rank===3)rc='b';
+    const pid=cid+'_'+p.n;
+    const isActive=selP===pid;
+    list.innerHTML+=`<div class="sel-row${isActive?' active':''}" data-p="${pid}" onclick="pickPC('${pid}')">
+      <div class="sr-rank ${rc}">${rank}</div>
+      <div class="sr-logo">${AV[(i+5)%AV.length]}</div>
+      <div class="sr-info">
+        <div class="sr-name">${club.n}·${p.n}</div>
+        <div class="sr-sub">${p.f||''}</div>
+      </div>
+      <div class="sr-score">${fmtBig(p.sc)}</div>
+    </div>`;
+  });
+}
+
+function pickPC(pid){
+  selP=selP===pid?null:pid;
+  document.querySelectorAll('#playerRankList .sel-row').forEach(e=>e.classList.toggle('active',e.dataset.p===selP));
+}
+function confirmSel(){
+  const club=CLUBS.find(x=>x.id===selC);if(!club)return;
+  cRk=mkRank(20);renderTop3();renderTable();goPage('p1');
+}
+
+function fmt(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fmtBig(n){if(n>=100000000)return(n/100000000).toFixed(1)+'亿';if(n>=10000)return(n/10000).toFixed(0)+'万';return fmt(n);}
+
+init();
+</script>
+</body>
+</html>
